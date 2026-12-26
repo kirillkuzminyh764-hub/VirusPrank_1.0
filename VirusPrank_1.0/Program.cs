@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -79,23 +80,51 @@ namespace VirusPr_1._0
 
     public static class AppIcon
     {
-        private static Icon _icon;
+        private static Icon _app;
+        private static Icon _con;
 
-        public static Icon Get()
+        private static Icon Load(string suffix, Icon fallback)
         {
-            if (_icon != null)
-                return _icon;
+            try
+            {
+                var asm = typeof(AppIcon).Assembly;
+                foreach (var n in asm.GetManifestResourceNames())
+                {
+                    if (n.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                    {
+                        using (var s = asm.GetManifestResourceStream(n))
+                        using (var ms = new MemoryStream())
+                        {
+                            s.CopyTo(ms);
+                            ms.Position = 0;
+                            return new Icon(ms);
+                        }
+                    }
+                }
+            }
+            catch { }
 
             try
             {
-                _icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+                var p = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, suffix);
+                if (File.Exists(p)) return new Icon(p);
             }
-            catch
-            {
-                _icon = SystemIcons.Application;
-            }
+            catch { }
 
-            return _icon;
+            try { return Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? fallback; }
+            catch { return fallback; }
+        }
+
+        public static Icon Get()
+        {
+            if (_app == null) _app = Load("logo.ico", SystemIcons.Application);
+            return _app;
+        }
+
+        public static Icon GetConsole()
+        {
+            if (_con == null) _con = Load("console.ico", Get());
+            return _con;
         }
     }
 
@@ -246,7 +275,7 @@ namespace VirusPr_1._0
         public ConfigForm()
         {
             this.Text = "Настройки (консоль)";
-            this.Icon = AppIcon.Get();
+            this.Icon = AppIcon.GetConsole();
             this.Size = new Size(700, 500);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.BackColor = Color.Black;
@@ -706,7 +735,7 @@ namespace VirusPr_1._0
             Settings.CoverStartMenu = 0;
 
             this.Text = "ViPr_Consol";
-            this.Icon = AppIcon.Get();
+            this.Icon = AppIcon.GetConsole();
             this.Size = new Size(920, 520);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.BackColor = Color.Black;

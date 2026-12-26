@@ -50,7 +50,7 @@ namespace VirusPr_1._0
             Current = this;
 
             this.Text = "C:\\Windows\\System32\\cmd.exe";
-            this.Icon = AppIcon.Get();
+            this.Icon = AppIcon.GetConsole();
             this.BackColor = Color.Black;
             this.ForeColor = Color.LightGray;
             this.StartPosition = FormStartPosition.CenterScreen;
